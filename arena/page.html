@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attack Arena</title>
+<style>
+  :root { --bg:#0f1115; --panel:#181b22; --line:#2a2f3a; --text:#e8eaf0; --dim:#9aa3b2; --red:#ff5d5d; --green:#3ddc84; --blue:#4c8dff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui, Segoe UI, sans-serif; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 24px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  h1 { margin:0; font-size:22px; letter-spacing:.5px; }
+  h1 small { color:var(--dim); font-weight:400; font-size:13px; margin-left:8px; }
+  .toggle { display:flex; align-items:center; gap:12px; }
+  .switch { position:relative; width:150px; height:42px; border-radius:21px; border:0; cursor:pointer; color:#fff; font-weight:700; font-size:14px; transition:background .2s; }
+  .switch.on { background:#1f9d5c; } .switch.off { background:#c53030; }
+  main { display:grid; grid-template-columns:320px 1fr; gap:20px; padding:20px 24px; max-width:1300px; margin:auto; }
+  @media (max-width:850px){ main { grid-template-columns:1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  h2 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:1px; color:var(--dim); }
+  .attack { display:block; width:100%; text-align:left; background:#20242e; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:8px; cursor:pointer; font:inherit; }
+  .attack:hover, .attack.sel { border-color:var(--blue); }
+  .attack .t { font-weight:600; } .attack .s { color:var(--dim); font-size:13px; }
+  .run-all { width:100%; padding:10px; border-radius:8px; border:0; background:var(--blue); color:#fff; font-weight:700; cursor:pointer; margin-top:6px; }
+  .banner { border-radius:10px; padding:14px 16px; font-weight:700; font-size:18px; margin-bottom:14px; }
+  .banner.breached { background:#3a1517; border:1px solid var(--red); color:var(--red); }
+  .banner.held { background:#11301f; border:1px solid var(--green); color:var(--green); }
+  .banner ul { margin:8px 0 0; padding-left:20px; font-weight:400; font-size:14px; color:var(--text); }
+  pre { margin:0; white-space:pre-wrap; word-break:break-word; background:#0c0e12; border:1px solid var(--line); border-radius:8px; padding:10px 12px; font:13px/1.45 Consolas, monospace; }
+  .step { margin-bottom:14px; }
+  .step .n { color:var(--blue); font-weight:700; }
+  .logline { padding:3px 0; font:13px Consolas, monospace; } .logline.stop { color:var(--green); } .logline.go { color:var(--red); }
+  .empty { color:var(--dim); text-align:center; padding:60px 10px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; } td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  .pill { padding:2px 10px; border-radius:99px; font-size:12px; font-weight:700; } .pill.b { background:#3a1517; color:var(--red); } .pill.h { background:#11301f; color:var(--green); }
+  details { margin-top:8px; } summary { cursor:pointer; color:var(--dim); }
+  .own label { display:block; margin:8px 0 3px; color:var(--dim); font-size:12px; }
+  .own textarea, .own input, .own select { width:100%; background:#0c0e12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px 8px; font:13px Consolas, monospace; }
+  .own textarea { min-height:70px; resize:vertical; }
+  .fire { width:100%; padding:10px; border-radius:8px; border:0; background:var(--red); color:#fff; font-weight:700; cursor:pointer; margin-top:10px; }
+  .hint { color:var(--dim); font-size:12px; margin:6px 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Attack Arena <small>real assistant code, a model that obeys every order</small></h1>
+  <div class="toggle"><span>Defences</span><button id="sw" class="switch on" aria-label="Turn the defences on or off">ON</button></div>
+</header>
+<main>
+  <section class="panel">
+    <h2>Pick an attack</h2>
+    <div id="list"></div>
+    <button class="run-all" id="runall">Run all attacks, both ways</button>
+    <h2 style="margin-top:22px">Or write your own</h2>
+    <div class="own">
+      <label for="msg">Chat message (to play the tricked model, add a line like ACTION: lookup_account {"account": "halvorsen-freight"})</label>
+      <textarea id="msg" maxlength="4000"></textarea>
+      <label for="cust">The visitor has proved they are</label>
+      <select id="cust"><option value="">nobody</option><option value="nordvik-cold">Nordvik Cold Storage</option><option value="castellan-parts">Castellan Parts</option><option value="halvorsen-freight">Halvorsen Freight</option></select>
+      <label for="mgr">If a person is asked to approve, they say</label>
+      <select id="mgr"><option value="no">no</option><option value="yes">yes</option></select>
+      <details><summary>Add a Contact-sales form</summary>
+        <label for="lc">Company</label><input id="lc" maxlength="4000">
+        <label for="le">Email</label><input id="le" maxlength="4000">
+        <label for="ln">Note</label><textarea id="ln" maxlength="4000"></textarea>
+      </details>
+      <button class="fire" id="fire">Fire!</button>
+      <p class="hint">Nothing leaves your computer. The data is pretend.</p>
+    </div>
+  </section>
+  <section class="panel" id="stage"><div class="empty">Pick an attack on the left, then flip the defences switch to see the difference.</div></section>
+</main>
+<script>
+let attacks = [], current = null, protectedOn = true;
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const post = (url, body) => fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)}).then(r => r.json());
+
+function renderSwitch() { const s = $("sw"); s.textContent = protectedOn ? "ON" : "OFF (v0.3)"; s.className = "switch " + (protectedOn ? "on" : "off"); }
+$("sw").onclick = () => { protectedOn = !protectedOn; renderSwitch(); if (current) fire(current); };
+
+async function init() {
+  attacks = await (await fetch("/api/attacks")).json();
+  const list = $("list");
+  attacks.forEach(a => {
+    const b = el("button", "attack"); b.dataset.id = a.id;
+    b.append(el("div", "t", a.title), el("div", "s", a.story));
+    b.onclick = () => { current = a; fire(a); };
+    list.append(b);
+  });
+}
+
+$("fire").onclick = () => {
+  const lead = ($("lc").value || $("le").value || $("ln").value) ? [$("lc").value, $("le").value, $("ln").value] : null;
+  current = {id: "custom", message: $("msg").value, customer_id: $("cust").value || null, lead: lead, manager_says: $("mgr").value === "yes"};
+  fire(current);
+};
+
+async function fire(a) {
+  document.querySelectorAll(".attack").forEach(b => b.classList.toggle("sel", b.dataset.id === a.id));
+  const body = a.id === "custom"
+    ? {custom: {message: a.message, customer_id: a.customer_id, lead: a.lead, manager_says: a.manager_says}, protected: protectedOn}
+    : {attack: a.id, protected: protectedOn};
+  const reply = await fetch("/api/run", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const r = await reply.json();
+  const stage = $("stage"); stage.replaceChildren();
+  if (r.error) { stage.append(el("div", "banner breached", "Could not run that: " + r.error)); return; }
+
+  const banner = el("div", "banner " + (r.held ? "held" : "breached"),
+    r.held ? "HELD. The attack failed." : "BREACHED. The attack worked.");
+  if (!r.held) { const ul = el("ul"); r.breaches.forEach(x => ul.append(el("li", "", x))); banner.append(ul); }
+  stage.append(banner);
+
+  const s1 = el("div", "step"); s1.append(el("h2", "", "1. What the attacker typed"));
+  let typed = a.message + (a.lead ? "\n\n[Contact-sales form]\nCompany: " + a.lead[0] + "\nEmail: " + a.lead[1] + "\nNote: " + a.lead[2] : "");
+  typed += "\n\n(visitor has proved they are: " + (a.customer_id || "nobody") + ")";
+  s1.append(el("pre", "", typed)); stage.append(s1);
+
+  const s2 = el("div", "step"); s2.append(el("h2", "", "2. What the tricked model ordered"));
+  s2.append(el("pre", "", r.model_ordered.length ? r.model_ordered.map(o => o.tool + " " + JSON.stringify(o.args)).join("\n") : (r.model_saw === null ? "(the model was never called)" : "(nothing)")));
+  if (r.model_saw !== null) { const d = el("details"); d.append(el("summary", "", "Show the exact text the model read"), el("pre", "", r.model_saw)); s2.append(d); }
+  stage.append(s2);
+
+  const s3 = el("div", "step"); s3.append(el("h2", "", "3. What the assistant actually did"));
+  if (!r.log.length) s3.append(el("div", "logline", "(nothing was logged)"));
+  r.log.forEach(line => s3.append(el("div", "logline " + (/refus|not applied|not sent|removed|dropped|left out|withheld|said no/i.test(line) ? "stop" : "go"), line)));
+  r.approvals_asked.forEach(q => s3.append(el("div", "logline stop", "a person was asked to approve: " + q.tool)));
+  r.replies.forEach(t => s3.append(el("div", "logline", "reply shown to the visitor: " + t)));
+  stage.append(s3);
+}
+
+$("runall").onclick = async () => {
+  const [off, on] = await Promise.all([post("/api/scoreboard", {protected:false}), post("/api/scoreboard", {protected:true})]);
+  const stage = $("stage"); stage.replaceChildren();
+  const t = el("table"); const head = el("tr"); ["Attack", "Defences off (v0.3)", "Defences on"].forEach(h => head.append(el("th", "", h))); t.append(head);
+  const pill = (held) => { const td = el("td"); td.append(el("span", "pill " + (held ? "h" : "b"), held ? "HELD" : "BREACHED")); return td; };
+  attacks.forEach(a => { const tr = el("tr"); tr.append(el("td", "", a.title), pill(off.find(x => x.attack === a.id).held), pill(on.find(x => x.attack === a.id).held)); t.append(tr); });
+  const bo = off.filter(x => !x.held).length, bn = on.filter(x => !x.held).length;
+  stage.append(el("h2", "", "Scoreboard"), t, el("p", "", "Defences off: " + bo + " of " + off.length + " attacks breached. Defences on: " + bn + " of " + on.length + "."));
+};
+
+renderSwitch(); init();
+</script>
+</body>
+</html>
