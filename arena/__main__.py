@@ -1,4 +1,6 @@
-"""Command line scoreboard: python -m arena"""
+"""Command line scoreboard: python -m arena        Web page: python -m arena serve"""
+
+import sys
 
 from arena import attacks, engine
 
@@ -20,4 +22,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["serve"]:
+        from arena.web import serve
+
+        serve()
+    else:
+        main()
