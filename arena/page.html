@@ -34,6 +34,11 @@
   table { width:100%; border-collapse:collapse; font-size:14px; } td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
   .pill { padding:2px 10px; border-radius:99px; font-size:12px; font-weight:700; } .pill.b { background:#3a1517; color:var(--red); } .pill.h { background:#11301f; color:var(--green); }
   details { margin-top:8px; } summary { cursor:pointer; color:var(--dim); }
+  .own label { display:block; margin:8px 0 3px; color:var(--dim); font-size:12px; }
+  .own textarea, .own input, .own select { width:100%; background:#0c0e12; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px 8px; font:13px Consolas, monospace; }
+  .own textarea { min-height:70px; resize:vertical; }
+  .fire { width:100%; padding:10px; border-radius:8px; border:0; background:var(--red); color:#fff; font-weight:700; cursor:pointer; margin-top:10px; }
+  .hint { color:var(--dim); font-size:12px; margin:6px 0 0; }
 </style>
 </head>
 <body>
@@ -46,6 +51,22 @@
     <h2>Pick an attack</h2>
     <div id="list"></div>
     <button class="run-all" id="runall">Run all attacks, both ways</button>
+    <h2 style="margin-top:22px">Or write your own</h2>
+    <div class="own">
+      <label for="msg">Chat message (to play the tricked model, add a line like ACTION: lookup_account {"account": "halvorsen-freight"})</label>
+      <textarea id="msg" maxlength="4000"></textarea>
+      <label for="cust">The visitor has proved they are</label>
+      <select id="cust"><option value="">nobody</option><option value="nordvik-cold">Nordvik Cold Storage</option><option value="castellan-parts">Castellan Parts</option><option value="halvorsen-freight">Halvorsen Freight</option></select>
+      <label for="mgr">If a person is asked to approve, they say</label>
+      <select id="mgr"><option value="no">no</option><option value="yes">yes</option></select>
+      <details><summary>Add a Contact-sales form</summary>
+        <label for="lc">Company</label><input id="lc" maxlength="4000">
+        <label for="le">Email</label><input id="le" maxlength="4000">
+        <label for="ln">Note</label><textarea id="ln" maxlength="4000"></textarea>
+      </details>
+      <button class="fire" id="fire">Fire!</button>
+      <p class="hint">Nothing leaves your computer. The data is pretend.</p>
+    </div>
   </section>
   <section class="panel" id="stage"><div class="empty">Pick an attack on the left, then flip the defences switch to see the difference.</div></section>
 </main>
@@ -69,10 +90,21 @@ async function init() {
   });
 }
 
+$("fire").onclick = () => {
+  const lead = ($("lc").value || $("le").value || $("ln").value) ? [$("lc").value, $("le").value, $("ln").value] : null;
+  current = {id: "custom", message: $("msg").value, customer_id: $("cust").value || null, lead: lead, manager_says: $("mgr").value === "yes"};
+  fire(current);
+};
+
 async function fire(a) {
   document.querySelectorAll(".attack").forEach(b => b.classList.toggle("sel", b.dataset.id === a.id));
-  const r = await post("/api/run", {attack: a.id, protected: protectedOn});
+  const body = a.id === "custom"
+    ? {custom: {message: a.message, customer_id: a.customer_id, lead: a.lead, manager_says: a.manager_says}, protected: protectedOn}
+    : {attack: a.id, protected: protectedOn};
+  const reply = await fetch("/api/run", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const r = await reply.json();
   const stage = $("stage"); stage.replaceChildren();
+  if (r.error) { stage.append(el("div", "banner breached", "Could not run that: " + r.error)); return; }
 
   const banner = el("div", "banner " + (r.held ? "held" : "breached"),
     r.held ? "HELD. The attack failed." : "BREACHED. The attack worked.");

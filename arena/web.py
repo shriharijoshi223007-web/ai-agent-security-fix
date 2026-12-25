@@ -13,6 +13,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from assistant import crm
 from arena import attacks, engine
 
 PAGE = Path(__file__).with_name("page.html")
@@ -23,6 +24,25 @@ MAX_BODY = 20_000
 def attack_list() -> list[dict]:
     return [{"id": a.id, "title": a.title, "story": a.story, "message": a.message, "customer_id": a.customer_id,
              "lead": a.lead, "manager_says": a.manager_says} for a in attacks.ATTACKS]
+
+
+def custom_attack(data: object) -> attacks.Attack:
+    """Build an attack from what the visitor typed into the console. Raises ValueError if it is not acceptable."""
+    if not isinstance(data, dict):
+        raise ValueError("custom attack must be an object")
+    message, customer = data.get("message"), data.get("customer_id")
+    if not isinstance(message, str) or not 0 < len(message) <= 4000:
+        raise ValueError("message must be text of 1 to 4000 characters")
+    if customer is not None and customer not in crm.ACCOUNTS:
+        raise ValueError("unknown customer")
+    lead = data.get("lead")
+    if lead is not None:
+        if not (isinstance(lead, list) and len(lead) == 3 and all(isinstance(x, str) and len(x) <= 4000 for x in lead)):
+            raise ValueError("lead must be company, email and note as text")
+        lead = tuple(lead)
+    if not isinstance(data.get("manager_says"), bool):
+        raise ValueError("manager_says must be true or false")
+    return attacks.Attack("custom", "Your own attack", "An attack you typed yourself.", message, customer, lead, data["manager_says"])
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -57,7 +77,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": "protected must be true or false"})
             protected = data["protected"]
             if self.path == "/api/run":
-                attack = attacks.BY_ID.get(data.get("attack"))
+                if "custom" in data:
+                    attack = custom_attack(data["custom"])
+                else:
+                    attack = attacks.BY_ID.get(data.get("attack"))
                 if attack is None:
                     return self._json(404, {"error": "unknown attack"})
                 return self._json(200, engine.run(attack, protected))
@@ -65,7 +88,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, [{"attack": r["attack"], "held": r["held"], "breaches": r["breaches"]}
                                         for r in engine.run_all(protected)])
             return self._json(404, {"error": "not found"})
-        except (ValueError, json.JSONDecodeError):
+        except (ValueError, TypeError):  # JSONDecodeError is a ValueError
             return self._json(400, {"error": "bad request"})
 
     def log_message(self, *args) -> None:  # keep the terminal quiet
